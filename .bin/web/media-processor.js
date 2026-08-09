@@ -157,7 +157,7 @@ class MediaProcessor {
             let width, height, createTime;
             let resolved = false;
 
-            video.preload = 'auto';
+            video.preload = 'metadata';
             video.muted = true;
 
             const timeoutId = setTimeout(() => {

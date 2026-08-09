@@ -496,12 +496,18 @@
 
         async function uploadOne(file, album_name, new_album_name, idx, totalCount) {
             // 1. 用 MediaProcessor 处理文件（生成缩略图、提取 EXIF 拍摄日期、视频截帧）
+            var isVideo = file.type && String(file.type).startsWith('video');
+            progStage.textContent = (isVideo ? '正在处理视频' : '正在处理') + ' ' + (idx + 1) + '/' + totalCount;
+            progDetail.textContent = file.name + '（提取缩略图和元数据...）';
+            var basePct = Math.round((idx / totalCount) * 100);
+            progFill.style.width = basePct + '%';
+            progPercent.textContent = basePct + '%';
+
             var processed;
             try {
                 processed = await MediaProcessor.processFile(file);
                 processed.file = file;
             } catch (e) {
-                // 处理失败，降级为直接上传原始文件
                 processed = { file: file, width: 0, height: 0, createTime: '', thumbnailBlob: null };
             }
 
@@ -521,14 +527,29 @@
                 fd.append('thumbnail', processed.thumbnailBlob, 'thumb.webp');
             }
 
-            // 3. 上传
+            // 3. 上传（带实时字节进度）
             progStage.textContent = '上传中 ' + (idx + 1) + '/' + totalCount;
+            var totalBytes = uploadFile.size || 0;
 
             return new Promise(function (resolve, reject) {
                 var xhr = new XMLHttpRequest();
                 xhr.open('POST', '/api/upload');
                 xhr.setRequestHeader('X-Auth', token);
                 xhr.timeout = XHR_TIMEOUT_MS;
+
+                // 实时上传字节进度
+                xhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable && totalBytes > 0) {
+                        var filePct = e.loaded / e.total;
+                        var overallPct = Math.round(((idx + filePct) / totalCount) * 100);
+                        progFill.style.width = overallPct + '%';
+                        progPercent.textContent = overallPct + '%';
+                        progDetail.textContent = file.name + ' · ' + formatSize(e.loaded) + ' / ' + formatSize(e.total);
+                    }
+                };
+                xhr.upload.onloadstart = function () {
+                    progDetail.textContent = file.name + ' · 0 / ' + formatSize(totalBytes);
+                };
 
                 xhr.onload = function () {
                     if (xhr.status === 200) {
