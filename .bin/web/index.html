@@ -127,29 +127,6 @@
                             </div>
                         </div>
                         
-                        <div class="custom-select filter-select" :class="{ open: openDropdown === 'size' }">
-                            <div class="select-display" @click="toggleDropdown('size')">
-                                {{ photoSize === 'normal' ? '默认大小' : photoSize === 'large' ? '大图' : '小图' }}
-                            </div>
-                            <div class="select-options" :class="{ show: openDropdown === 'size' }">
-                                <div 
-                                    class="select-option"
-                                    :class="{ active: photoSize === 'normal' }"
-                                    @click="photoSize = 'normal'; openDropdown = null"
-                                >默认大小</div>
-                                <div 
-                                    class="select-option"
-                                    :class="{ active: photoSize === 'large' }"
-                                    @click="photoSize = 'large'; openDropdown = null"
-                                >大图</div>
-                                <div 
-                                    class="select-option"
-                                    :class="{ active: photoSize === 'small' }"
-                                    @click="photoSize = 'small'; openDropdown = null"
-                                >小图</div>
-                            </div>
-                        </div>
-                        
                         <a v-if="editMode" href="/upload.html" class="btn btn-primary" style="text-decoration:none;">上传</a>
                         
                         <button v-if="editMode"
@@ -165,15 +142,22 @@
                             :class="{ active: editMode }"
                             @click="toggleEditMode"
                         >
-                            {{ editMode ? '编辑中' : '编辑模式' }}
+                            <svg v-if="!editMode" class="btn-edit-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                            </svg>
+                            <svg v-else class="btn-edit-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 6L6 18"/><path d="M6 6l12 12"/>
+                            </svg>
+                            {{ editMode ? '退出编辑' : '开启编辑' }}
                         </button>
 
                         <button
-                            v-if="!ui.batchMode"
-                            class="btn-edit-mode"
+                            v-if="!editMode && !ui.batchMode"
+                            class="btn-mobile"
                             @click="openMobileView"
                             title="手机扫码浏览"
                         >
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
                             手机浏览
                         </button>
                     </div>
@@ -200,21 +184,22 @@
                             {{ year }}年（{{ (groupedPhotos[year].normal.length + groupedPhotos[year].collapsed.length) }}张）
                             <div class="custom-select" :class="{ open: openSortDropdown === year }" @click.stop>
                                 <div class="select-display" @click="openSortDropdown = openSortDropdown === year ? null : year">
-                                    {{ (sortBy[year] || 'create_time') === 'create_time' ? '拍摄时间' : '更新时间' }} {{ (sortOrder[year] || 'desc') === 'desc' ? '↓' : '↑' }}
+                                    {{ sortBy[year] === 'size' ? '文件大小' : sortBy[year] === 'update_time' ? '更新时间' : '拍摄时间' }} {{ (sortOrder[year] || 'desc') === 'desc' ? '↓' : '↑' }}
                                 </div>
                                 <div class="select-options" :class="{ show: openSortDropdown === year }">
                                     <div class="select-option" @click.stop="changeSort('create_time_desc', year); openSortDropdown = null">拍摄时间 ↓</div>
                                     <div class="select-option" @click.stop="changeSort('create_time_asc', year); openSortDropdown = null">拍摄时间 ↑</div>
                                     <div class="select-option" @click.stop="changeSort('update_time_desc', year); openSortDropdown = null">更新时间 ↓</div>
+                                    <div class="select-option" @click.stop="changeSort('size_desc', year); openSortDropdown = null">文件大小 ↓</div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="photo-grid" :class="photoSize">
+                        <div class="photo-grid">
                             <div
                                 v-for="photo in displayedGroupedPhotos[year].normal"
                                 :key="photo.path_key"
-                                v-memo="[photo, ui.batchMode, editMode, ui.selectedPhotos.has(photo.path_key), openSortDropdown === year, photoSize]"
+                                v-memo="[photo, ui.batchMode, editMode, ui.selectedPhotos.has(photo.path_key), openSortDropdown === year]"
                                 class="photo-card"
                                 :class="{ 'no-title': !photo.title }"
                                 @click="(e) => ui.batchMode ? toggleSelect(photo.path_key, e) : openDetail(photo)"
@@ -272,12 +257,12 @@
                         <div
                             v-if="groupedPhotos[year].collapsed.length > 0"
                             class="photo-grid collapsed-grid"
-                            :class="{ hidden: !isCollapsedVisible(year), [photoSize]: true }"
+                            :class="{ hidden: !isCollapsedVisible(year) }"
                         >
                             <div
                             v-for="photo in displayedGroupedPhotos[year].collapsed"
                             :key="photo.path_key"
-                            v-memo="[photo, ui.batchMode, editMode, ui.selectedPhotos.has(photo.path_key), openSortDropdown === year, photoSize]"
+                            v-memo="[photo, ui.batchMode, editMode, ui.selectedPhotos.has(photo.path_key), openSortDropdown === year]"
                             class="photo-card"
                             :class="{ 'no-title': !photo.title }"
                             @click="(e) => ui.batchMode ? toggleSelect(photo.path_key, e) : openDetail(photo)"
@@ -287,7 +272,6 @@
                                     <div class="video-badge">🎬</div>
                                 </div>
                                 <img v-else :src="photo.preview_url" :alt="photo.title" @error="handleImageError" @load="handleImageLoad" loading="lazy" />
-                                <div v-if="!isVideo(photo) && photo.comment_count > 0" class="comment-badge">💬 {{ photo.comment_count }}</div>
                                 <span v-if="isModifiedToday(photo.update_time)" class="edit-dot-green"></span>
 
                                 <div
@@ -316,7 +300,6 @@
                                             >{{ tag }}</span>
                                         </div>
                                     </div>
-                                    <div v-if="formatDate(photo.create_time)" class="photo-date">{{ formatDate(photo.create_time) }}</div>
                                 </div>
                             </div>
                         </div>
@@ -545,8 +528,8 @@
                         <button
                             class="save-btn"
                             @click="savePhotoAndClose"
-                            :disabled="!detailState.fileExists"
-                            :class="{ disabled: !detailState.fileExists }"
+                            :disabled="!isVideo(detailState.detailPhoto) && !detailState.fileExists"
+                            :class="{ disabled: !isVideo(detailState.detailPhoto) && !detailState.fileExists }"
                         >保存修改</button>
                         <button class="delete-btn" @click="deletePhoto">删除照片</button>
                     </div>

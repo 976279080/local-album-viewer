@@ -190,7 +190,8 @@ class PhotoQueryService:
             'create_time': photo.get('create_time'),
             'update_time': photo.get('update_time'),
             'width': photo.get('width'),
-            'height': photo.get('height')
+            'height': photo.get('height'),
+            'size': photo.get('size', 0)
         }
 
         # 详情页完整字段

@@ -178,6 +178,7 @@
             openDetailToken++;  // 使正在进行的 openDetail 请求过期，不再更新 UI
             detailState.showDetail = false;
             detailState.detailPhoto = null;
+            detailState.fileExists = true;
             ui.showLargeViewer = false;
             ui.commentInput = '';
             ui.showCommentInput = false;

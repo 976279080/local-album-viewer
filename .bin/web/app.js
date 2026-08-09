@@ -685,13 +685,17 @@ const app = createApp({
             isVideo: (photo) => photo?.file_type === 'video',
             handleVideoThumbnailError: U.handleVideoThumbnailError,
             handleImageError: U.handleImageError,
-            handleDetailImageError: () => { detailState.fileExists = false; },
+            handleDetailImageError: () => {
+                if (detailState.detailPhoto && detailState.detailPhoto.file_type === 'video') return;
+                detailState.fileExists = false;
+            },
             handleImageLoad: U.handleImageLoad,
             formatDate: U.formatDate,
             formatDateTime: U.formatDateTime,
             formatCommentDate: U.formatCommentDate,
             isModifiedToday: U.isModifiedToday,
             formatFileSize: U.formatFileSize,
+            formatShortFileSize: U.formatShortFileSize,
             encodePathKey: U.encodePathKey,
             // 心形SVG
             getHeartSvg: C.getHeartSvg,

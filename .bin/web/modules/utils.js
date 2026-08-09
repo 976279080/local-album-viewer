@@ -70,6 +70,15 @@
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
     }
 
+    /** 短格式文件大小：4k / 13m / 2g */
+    function formatShortFileSize(bytes) {
+        if (!bytes) return '';
+        if (bytes < 1024) return bytes + 'b';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(bytes < 1024 * 100 ? 1 : 0) + 'k';
+        if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(bytes < 1024 * 1024 * 100 ? 1 : 0) + 'm';
+        return (bytes / (1024 * 1024 * 1024)).toFixed(1) + 'g';
+    }
+
     /** 根据标签名 hash 取颜色 */
     function getRandomTagColor(tag) {
         if (!tag) return C.TAG_COLORS[0];
@@ -132,7 +141,7 @@
 
     window.AppUtils = {
         isVideo, parseTimestamp, formatDate, formatDateTime, formatCommentDate,
-        isModifiedToday, formatFileSize, getRandomTagColor, encodePathKey,
+        isModifiedToday, formatFileSize, formatShortFileSize, getRandomTagColor, encodePathKey,
         arraysSameAsSet, hasIllegalChars, hasCommentIllegalChars,
         handleImageError, handleImageLoad, handleVideoThumbnailError
     };
