@@ -77,13 +77,11 @@
         return formatThumbSize(photo.size);
     }
 
-    /** 视频秒数文本（duration 缺失时用 photo.id 模拟） */
+    /** 视频秒数文本（duration<=0 不显示） */
     function formatVideoDuration(photo) {
         if (!photo || photo.file_type !== 'video') return '';
         let secs = photo.duration;
-        if (!secs || secs <= 0) {
-            secs = (photo.id % 300) + 5;
-        }
+        if (!secs || secs <= 0) return '';
         return secs + 's';
     }
 
