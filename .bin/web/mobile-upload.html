@@ -522,6 +522,7 @@
             fd.append('width', processed.width || 0);
             fd.append('height', processed.height || 0);
             fd.append('create_time', processed.createTime || '');
+            fd.append('duration', processed.duration || 0);
             fd.append('size', uploadFile.size || 0);
             if (processed.thumbnailBlob) {
                 fd.append('thumbnail', processed.thumbnailBlob, 'thumb.webp');

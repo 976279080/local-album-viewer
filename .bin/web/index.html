@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23667eea'/><circle cx='50' cy='52' r='22' fill='none' stroke='white' stroke-width='6'/><circle cx='50' cy='52' r='8' fill='white'/><rect x='36' y='26' width='28' height='8' rx='4' fill='white'/></svg>">
     <title>无联网相册</title>
-    <link rel="stylesheet" href="style.css?v=13">
+    <link rel="stylesheet" href="style.css?v=999">
     <script src="config.js"></script>
 </head>
 <body>
@@ -206,7 +206,10 @@
                             >
                                 <div v-if="isVideo(photo)" class="video-thumbnail">
                                     <img :src="photo.preview_url" :alt="photo.title" @error="handleImageError" @load="handleImageLoad" loading="lazy" />
-                                    <div class="video-badge">🎬</div>
+                                    <div class="video-badge-row">
+                                        <div class="video-badge">🎬 {{ formatVideoDuration(photo) }}</div>
+                                        <div v-if="photo.comment_count > 0" class="comment-badge">💬 {{ photo.comment_count }}</div>
+                                    </div>
                                 </div>
                                 <img v-else :src="photo.preview_url" :alt="photo.title" @error="handleImageError" @load="handleImageLoad" loading="lazy" />
                                 <div v-if="!isVideo(photo) && photo.comment_count > 0" class="comment-badge">💬 {{ photo.comment_count }}</div>
@@ -227,19 +230,25 @@
                                 ></div>
 
                                 <div class="photo-info">
-                                    <div class="photo-info-left">
-                                        <div v-if="photo.title" class="photo-title">{{ photo.title }}</div>
-                                        <div v-if="(photo.tags || []).length > 0" class="photo-tags">
-                                            <span
-                                                v-for="tag in (photo.tags || []).slice(0, 3)"
-                                                :key="tag"
-                                                class="photo-tag"
-                                                :style="{ background: getTagColor(tag) }"
-                                            >{{ tag }}</span>
-                                            <span v-if="(photo.tags || []).length > 3" class="photo-tag" style="background:#999">+{{ (photo.tags || []).length - 3 }}</span>
+                                    <div v-if="photo.title && (photo.tags || []).length > 0" class="photo-title">{{ photo.title }}</div>
+                                    <div class="photo-info-meta">
+                                        <div class="meta-left">
+                                            <div v-if="(photo.tags || []).length > 0" class="photo-tags">
+                                                <span
+                                                    v-for="tag in (photo.tags || []).slice(0, 3)"
+                                                    :key="tag"
+                                                    class="photo-tag"
+                                                    :style="{ background: getTagColor(tag) }"
+                                                >{{ tag }}</span>
+                                                <span v-if="(photo.tags || []).length > 3" class="photo-tag" style="background:#999">+{{ (photo.tags || []).length - 3 }}</span>
+                                            </div>
+                                            <div v-else-if="photo.title" class="photo-title">{{ photo.title }}</div>
+                                        </div>
+                                        <div class="meta-right">
+                                            <span v-if="formatPhotoSize(photo)" class="photo-size-pill">{{ formatPhotoSize(photo) }}</span>
+                                            <div class="photo-date">{{ formatDate(photo.create_time) }}</div>
                                         </div>
                                     </div>
-                                    <div v-if="formatDate(photo.create_time)" class="photo-date">{{ formatDate(photo.create_time) }}</div>
                                 </div>
                             </div>
                         </div>
@@ -269,9 +278,13 @@
                         >
                                 <div v-if="isVideo(photo)" class="video-thumbnail">
                                     <img :src="photo.preview_url" :alt="photo.title" @error="handleImageError" @load="handleImageLoad" loading="lazy" />
-                                    <div class="video-badge">🎬</div>
+                                    <div class="video-badge-row">
+                                        <div class="video-badge">🎬 {{ formatVideoDuration(photo) }}</div>
+                                        <div v-if="photo.comment_count > 0" class="comment-badge">💬 {{ photo.comment_count }}</div>
+                                    </div>
                                 </div>
                                 <img v-else :src="photo.preview_url" :alt="photo.title" @error="handleImageError" @load="handleImageLoad" loading="lazy" />
+                                <div v-if="!isVideo(photo) && photo.comment_count > 0" class="comment-badge">💬 {{ photo.comment_count }}</div>
                                 <span v-if="isModifiedToday(photo.update_time)" class="edit-dot-green"></span>
 
                                 <div
@@ -289,15 +302,22 @@
                                 ></div>
 
                                 <div class="photo-info">
-                                    <div class="photo-info-left">
-                                        <div v-if="photo.title" class="photo-title">{{ photo.title }}</div>
-                                        <div v-if="(photo.tags || []).length > 0" class="photo-tags">
-                                            <span
-                                                v-for="tag in (photo.tags || []).slice(0, 3)"
-                                                :key="tag"
-                                                class="photo-tag"
-                                                :style="{ background: getTagColor(tag) }"
-                                            >{{ tag }}</span>
+                                    <div v-if="photo.title && (photo.tags || []).length > 0" class="photo-title">{{ photo.title }}</div>
+                                    <div class="photo-info-meta">
+                                        <div class="meta-left">
+                                            <div v-if="(photo.tags || []).length > 0" class="photo-tags">
+                                                <span
+                                                    v-for="tag in (photo.tags || []).slice(0, 3)"
+                                                    :key="tag"
+                                                    class="photo-tag"
+                                                    :style="{ background: getTagColor(tag) }"
+                                                >{{ tag }}</span>
+                                            </div>
+                                            <div v-else-if="photo.title" class="photo-title">{{ photo.title }}</div>
+                                        </div>
+                                        <div class="meta-right">
+                                            <span v-if="formatPhotoSize(photo)" class="photo-size-pill">{{ formatPhotoSize(photo) }}</span>
+                                            <div class="photo-date">{{ formatDate(photo.create_time) }}</div>
                                         </div>
                                     </div>
                                 </div>

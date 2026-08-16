@@ -33,6 +33,7 @@ def _create_schema(cursor) -> None:
             width INTEGER,
             height INTEGER,
             file_type TEXT DEFAULT 'image',
+            duration INTEGER DEFAULT 0,
             create_time INTEGER,
             upload_time INTEGER NOT NULL,
             update_time INTEGER NOT NULL,
@@ -94,6 +95,8 @@ def _migrate_schema(cursor) -> None:
     columns = {row[1] for row in cursor.fetchall()}
     if 'edit_count' not in columns:
         cursor.execute("ALTER TABLE photos ADD COLUMN edit_count INTEGER DEFAULT 0")
+    if 'duration' not in columns:
+        cursor.execute("ALTER TABLE photos ADD COLUMN duration INTEGER DEFAULT 0")
 
     # 授权相关配置：首次部署时写入默认种子值（明文存储于 system_config 表）
     # 后续可在数据库中直接修改这些值，代码运行时只读取、不再硬编码

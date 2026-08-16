@@ -154,7 +154,7 @@ class MediaProcessor {
         return new Promise((resolve, reject) => {
             const video = document.createElement('video');
             const url = URL.createObjectURL(file);
-            let width, height, createTime;
+            let width, height, createTime, duration;
             let resolved = false;
 
             video.preload = 'metadata';
@@ -168,6 +168,7 @@ class MediaProcessor {
                 resolve({
                     width: width || 0,
                     height: height || 0,
+                    duration: duration || 0,
                     createTime: createTime || this.getFileDate(file),
                     thumbnail: null,
                     thumbnailBlob: null,
@@ -178,6 +179,7 @@ class MediaProcessor {
             video.onloadedmetadata = () => {
                 width = video.videoWidth;
                 height = video.videoHeight;
+                duration = Math.round(video.duration || 0);
                 createTime = this.getFileDate(file);
                 video.currentTime = 0.1;
             };
@@ -208,6 +210,7 @@ class MediaProcessor {
                     resolve({
                         width,
                         height,
+                        duration,
                         createTime: finalCreateTime,
                         thumbnail: canvas.toDataURL('image/webp', this.WEBP_QUALITY),
                         thumbnailBlob: blob,
@@ -218,6 +221,7 @@ class MediaProcessor {
                     resolve({
                         width: width || 0,
                         height: height || 0,
+                        duration: duration || 0,
                         createTime: createTime || this.getFileDate(file),
                         thumbnail: null,
                         thumbnailBlob: null,
@@ -235,6 +239,7 @@ class MediaProcessor {
                 resolve({
                     width: width || 0,
                     height: height || 0,
+                    duration: duration || 0,
                     createTime: createTime || this.getFileDate(file),
                     thumbnail: null,
                     thumbnailBlob: null,

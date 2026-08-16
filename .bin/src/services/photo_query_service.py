@@ -187,6 +187,7 @@ class PhotoQueryService:
             'comment_count': photo.get('comment_count', 0),
             'tags': tag_names,
             'file_type': photo.get('file_type', 'image'),
+            'duration': photo.get('duration', 0),
             'create_time': photo.get('create_time'),
             'update_time': photo.get('update_time'),
             'width': photo.get('width'),

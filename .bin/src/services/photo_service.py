@@ -60,12 +60,13 @@ class PhotoService:
     def upload_photos(self, album_name: str, new_album_name: str, tags: List[str],
                       file_items: List[Dict[str, Any]], create_time_str: str,
                       width: str, height: str, file_size: str,
-                      thumbnail_item: Optional[Dict[str, Any]]) -> List[Dict[str, str]]:
+                      thumbnail_item: Optional[Dict[str, Any]],
+                      duration: str = '') -> List[Dict[str, str]]:
         """上传照片"""
         return self._upload_service.upload_photos(
             album_name, new_album_name, tags, file_items,
             create_time_str, width, height, file_size,
-            thumbnail_item
+            thumbnail_item, duration
         )
 
     # ===== 删除相关（委托给 PhotoDeleteService）=====

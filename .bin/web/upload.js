@@ -556,6 +556,7 @@
                             formData.append('width', processed.width || 0);
                             formData.append('height', processed.height || 0);
                             formData.append('create_time', processed.createTime || '');
+                            formData.append('duration', processed.duration || 0);
                             // HEIC 已在前端转为 JPEG，上传转换后的文件
                             const uploadFile = processed.convertedFile || processed.file;
                             formData.append('size', uploadFile.size || 0);

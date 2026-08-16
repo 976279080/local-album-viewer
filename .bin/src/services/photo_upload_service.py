@@ -26,19 +26,20 @@ class PhotoUploadService:
     def upload_photos(self, album_name: str, new_album_name: str, tags: List[str],
                       file_items: List[Dict[str, Any]], create_time_str: str,
                       width: str, height: str, file_size: str,
-                      thumbnail_item: Optional[Dict[str, Any]]) -> List[Dict[str, str]]:
+                      thumbnail_item: Optional[Dict[str, Any]],
+                      duration: str = '') -> List[Dict[str, str]]:
         """上传照片"""
         album_id, album_name, year, album_dir, meta = self._prepare_upload(
             album_name, new_album_name, create_time_str,
-            width, height, file_size
+            width, height, file_size, duration
         )
-        w, h, ct, fsize = meta
+        w, h, ct, fsize, dur = meta
 
         uploaded = []
         for item in file_items:
             result = self._upload_single_photo(
                 album_id, album_name, year, album_dir,
-                item, tags, thumbnail_item, w, h, ct, fsize
+                item, tags, thumbnail_item, w, h, ct, fsize, dur
             )
             if result:
                 uploaded.append(result)
@@ -54,7 +55,7 @@ class PhotoUploadService:
 
     def _prepare_upload(self, album_name: str, new_album_name: str,
                         create_time_str: str, width: str, height: str,
-                        file_size: str) -> tuple:
+                        file_size: str, duration: str = '') -> tuple:
         """上传前置准备：解析相册、年份、目录、元数据"""
         album_id = self._resolve_or_create_album(album_name, new_album_name)
         album_info = get_album_by_id(album_id)
@@ -64,7 +65,7 @@ class PhotoUploadService:
         album_name = album_info['name']
         year = self._parse_year(create_time_str)
         album_dir = self._ensure_album_year_dir(album_name, year)
-        meta = self._parse_upload_metadata(width, height, create_time_str, file_size)
+        meta = self._parse_upload_metadata(width, height, create_time_str, file_size, duration)
 
         return album_id, album_name, year, album_dir, meta
 
@@ -72,7 +73,7 @@ class PhotoUploadService:
                              year: str, album_dir: Path, item: Dict[str, Any],
                              tags: List[str], thumbnail_item,
                              width: int, height: int, create_time: str,
-                             file_size: int) -> Optional[Dict[str, str]]:
+                             file_size: int, duration: int = 0) -> Optional[Dict[str, str]]:
         """上传单张照片，返回 path_key 字典，失败返回 None"""
         if not self._is_valid_file_item(item):
             return None
@@ -109,7 +110,7 @@ class PhotoUploadService:
 
         photo_id, new_filename = self._save_photo(
             album_id, filename, file_data, year, w, h,
-            create_time_ts, file_size_val, album_dir, ext
+            create_time_ts, file_size_val, album_dir, ext, duration
         )
 
         if tags:
@@ -185,14 +186,15 @@ class PhotoUploadService:
 
     @staticmethod
     def _parse_upload_metadata(width: str, height: str, create_time_str: str,
-                               file_size: str) -> tuple:
+                               file_size: str, duration: str = '') -> tuple:
         """解析上传元数据"""
         now = datetime.now()
         w = int(width) if width else None
         h = int(height) if height else None
         ct = create_time_str if create_time_str else now.isoformat()
         fsize = int(file_size) if file_size else 0
-        return w, h, ct, fsize
+        dur = int(float(duration)) if duration else 0
+        return w, h, ct, fsize, dur
 
     @staticmethod
     def _is_valid_file_item(item: Any) -> bool:
@@ -207,7 +209,8 @@ class PhotoUploadService:
 
     def _save_photo(self, album_id: int, filename: str, file_data: bytes, year: str,
                     width: int, height: int, create_time_ts: int,
-                    file_size_val: int, album_dir: Path, ext: str) -> tuple:
+                    file_size_val: int, album_dir: Path, ext: str,
+                    duration: int = 0) -> tuple:
         """保存照片到数据库和文件系统"""
         upload_time_ts = int(datetime.now().timestamp())
 
@@ -227,6 +230,7 @@ class PhotoUploadService:
             width=width,
             height=height,
             file_type=file_type,
+            duration=duration,
             create_time=create_time_ts,
             upload_time=upload_time_ts
         )

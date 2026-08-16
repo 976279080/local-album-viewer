@@ -429,8 +429,10 @@ body.detail-open #app { overflow-y: hidden; }
 .photo-grid.small .rating-heart svg { width: 18px; height: 18px; }
 .photo-grid.small .rating-heart { top: 4px; left: 4px; }
 .photo-grid.small .checkbox { width: 14px; height: 14px; top: 4px; left: 4px; }
-.photo-grid.small .video-badge,
-.photo-grid.small .comment-badge { top: 4px; right: 4px; padding: 1px 4px; font-size: 9px; }
+.photo-grid.small .video-badge-row { top: 4px; right: 4px; gap: 3px; }
+.photo-grid.small .video-badge-row .video-badge,
+.photo-grid.small .video-badge-row .comment-badge { padding: 1px 4px; font-size: 9px; }
+.photo-grid.small .photo-card > .comment-badge { top: 4px; right: 4px; padding: 1px 4px; font-size: 9px; }
 .photo-grid.small .photo-card .edit-dot-green { top: 4px; right: 4px; }
 
 .photo-card { position: relative; border-radius: var(--radius-md); overflow: hidden; cursor: pointer; background: transparent; align-self: start; }
@@ -462,17 +464,25 @@ body.detail-open #app { overflow-y: hidden; }
     left: 0;
 }
 .photo-card video { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #2d2d2d; }
-.photo-card .video-badge {
+.video-badge-row {
     position: absolute;
     top: 8px;
     right: 8px;
+    display: flex;
+    gap: 4px;
+    z-index: 9;
+}
+.video-badge-row .video-badge {
+    position: static;
+}
+.photo-card .video-badge {
     background: rgba(0, 0, 0, 0.6);
     color: var(--color-bg-card);
     padding: 2px 6px;
     border-radius: 4px;
     font-size: var(--font-size-sm);
 }
-.photo-card .comment-badge {
+.photo-card > .comment-badge {
     position: absolute;
     top: 8px;
     right: 8px;
@@ -485,6 +495,16 @@ body.detail-open #app { overflow-y: hidden; }
     align-items: center;
     gap: 3px;
     z-index: 9;
+}
+.video-badge-row .comment-badge {
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--color-bg-card);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: var(--font-size-sm);
+    display: flex;
+    align-items: center;
+    gap: 3px;
 }
 .photo-card .edit-dot-green {
     position: absolute;
@@ -522,21 +542,71 @@ body.detail-open #app { overflow-y: hidden; }
     bottom: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
-    padding: 12px 8px 8px;
-    color: var(--color-bg-card);
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent);
+    padding: 14px 8px 6px;
+    color: #fff;
     font-size: var(--font-size-sm);
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
     pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
-.photo-info-left, .photo-date, .photo-title, .photo-tags, .photo-tag { pointer-events: none; }
-.photo-info-left { display: flex; flex-direction: column; gap: 2px; overflow: hidden; flex: 1; }
-.photo-date { font-size: var(--font-size-xs); opacity: 0.9; white-space: nowrap; flex-shrink: 0; margin-left: 6px; }
+.photo-title, .photo-tags, .photo-tag { pointer-events: none; }
+.photo-info-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 4px;
+    opacity: 0.95;
+}
+.meta-left {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.meta-left > .photo-tags {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+.meta-left > .photo-tags .photo-tag:last-child {
+    flex-shrink: 1;
+    min-width: 0;
+}
+.meta-left > .photo-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.meta-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+.photo-date {
+    font-size: 11px;
+    opacity: 0.9;
+    white-space: nowrap;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+}
+.photo-size-pill {
+    font-size: 10px;
+    line-height: 1.3;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.22);
+    color: rgba(255, 255, 255, 0.95);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
 .photo-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .photo-size { font-size: var(--font-size-xs); opacity: 0.8; white-space: nowrap; }
-.photo-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.photo-tags { display: flex; flex-wrap: nowrap; gap: 3px; overflow: hidden; }
 .photo-tag {
     padding: 2px 8px;
     border-radius: var(--radius-round);

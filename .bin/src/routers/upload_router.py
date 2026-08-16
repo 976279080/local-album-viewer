@@ -65,13 +65,14 @@ class UploadRouterMixin:
         height = form.get('height', '')
         original_name = form.get('original_name', '')
         file_size = form.get('size', '')
+        duration = form.get('duration', '')
         thumbnail_item = form.get('thumbnail')
 
         try:
             uploaded = self.photo_service.upload_photos(
                 album_name, new_album, tags, file_items,
                 create_time_str, width, height, file_size,
-                thumbnail_item
+                thumbnail_item, duration
             )
             self.send_json({'uploaded': uploaded, 'count': len(uploaded)})
         except ValueError as e:

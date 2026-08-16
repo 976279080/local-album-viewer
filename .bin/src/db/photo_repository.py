@@ -13,7 +13,7 @@ from .connection import _db_transaction, _db_read
 @_db_transaction
 def create_photo(album_id: int, filename: str, year: int,
                  title: str = '', rating: int = 0, size: int = 0, width: int = None,
-                 height: int = None, file_type: str = 'image',
+                 height: int = None, file_type: str = 'image', duration: int = 0,
                  create_time: int = None, upload_time: int = None, **kwargs) -> int:
     """创建照片记录，返回照片ID"""
     cursor = kwargs['cursor']
@@ -28,11 +28,11 @@ def create_photo(album_id: int, filename: str, year: int,
 
     cursor.execute('''
         INSERT INTO photos (album_id, filename, year, title,
-                           rating, size, width, height, file_type, create_time,
+                           rating, size, width, height, file_type, duration, create_time,
                            upload_time, update_time)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ''', (album_id, filename, year, title,
-          rating, size, width, height, file_type, create_time, upload_time, update_time))
+          rating, size, width, height, file_type, duration, create_time, upload_time, update_time))
 
     photo_id = cursor.lastrowid
 
@@ -104,7 +104,7 @@ def get_all_photos_with_pagination(filters: Dict[str, Any] = None, page: int = 1
 
     select_fields = '''
         p.id, p.album_id, p.filename, p.year, p.title, p.rating,
-        p.tag_count, p.comment_count, p.size, p.width, p.height, p.file_type,
+        p.tag_count, p.comment_count, p.size, p.width, p.height, p.file_type, p.duration,
         p.create_time, p.upload_time, p.update_time,
         a.name as album_name, a.color as album_color
     '''

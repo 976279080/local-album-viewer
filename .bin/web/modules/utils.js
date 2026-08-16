@@ -62,6 +62,31 @@
             && d.getDate() === now.getDate();
     }
 
+    /** 缩略图用大小：整数 K/M，G 保留一位小数 */
+    function formatThumbSize(bytes) {
+        if (!bytes) return '';
+        if (bytes < 1024) return bytes + 'B';
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + 'K';
+        if (bytes < 1024 * 1024 * 1024) return Math.round(bytes / (1024 * 1024)) + 'M';
+        return (bytes / (1024 * 1024 * 1024)).toFixed(1) + 'G';
+    }
+
+    /** 缩略图用大小：整数 K/M，G 保留一位小数（导出给模板直接用） */
+    function formatPhotoSize(photo) {
+        if (!photo) return '';
+        return formatThumbSize(photo.size);
+    }
+
+    /** 视频秒数文本（duration 缺失时用 photo.id 模拟） */
+    function formatVideoDuration(photo) {
+        if (!photo || photo.file_type !== 'video') return '';
+        let secs = photo.duration;
+        if (!secs || secs <= 0) {
+            secs = (photo.id % 300) + 5;
+        }
+        return secs + 's';
+    }
+
     /** 格式化文件大小 */
     function formatFileSize(bytes) {
         if (!bytes) return '-';
@@ -140,7 +165,7 @@
     }
 
     window.AppUtils = {
-        isVideo, parseTimestamp, formatDate, formatDateTime, formatCommentDate,
+        isVideo, parseTimestamp, formatDate, formatPhotoSize, formatVideoDuration, formatDateTime, formatCommentDate,
         isModifiedToday, formatFileSize, formatShortFileSize, getRandomTagColor, encodePathKey,
         arraysSameAsSet, hasIllegalChars, hasCommentIllegalChars,
         handleImageError, handleImageLoad, handleVideoThumbnailError

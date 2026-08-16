@@ -691,6 +691,8 @@ const app = createApp({
             },
             handleImageLoad: U.handleImageLoad,
             formatDate: U.formatDate,
+            formatPhotoSize: U.formatPhotoSize,
+            formatVideoDuration: U.formatVideoDuration,
             formatDateTime: U.formatDateTime,
             formatCommentDate: U.formatCommentDate,
             isModifiedToday: U.isModifiedToday,
