@@ -203,9 +203,28 @@
             const video = e ? e.currentTarget : document.querySelector('.detail-left video');
             if (!video || video.tagName !== 'VIDEO') return;
             if (e) {
+                if (!video.videoWidth || !video.videoHeight) return;
                 const rect = video.getBoundingClientRect();
+                const videoAspect = video.videoWidth / video.videoHeight;
+                const containerAspect = rect.width / rect.height;
+                let frameLeft, frameTop, frameRight, frameBottom;
+                if (videoAspect > containerAspect) {
+                    const frameHeight = rect.width / videoAspect;
+                    frameLeft = 0; frameRight = rect.width;
+                    frameTop = (rect.height - frameHeight) / 2;
+                    frameBottom = frameTop + frameHeight;
+                } else {
+                    const frameWidth = rect.height * videoAspect;
+                    frameTop = 0; frameBottom = rect.height;
+                    frameLeft = (rect.width - frameWidth) / 2;
+                    frameRight = frameLeft + frameWidth;
+                }
+                const clickX = e.clientX - rect.left;
+                const clickY = e.clientY - rect.top;
                 const controlHeight = 60;
-                if (e.clientY - rect.top > rect.height - controlHeight) {
+                if (clickY > rect.height - controlHeight) return;
+                if (clickX < frameLeft || clickX > frameRight || clickY < frameTop || clickY > frameBottom) {
+                    closeDetail();
                     return;
                 }
                 e.preventDefault();
