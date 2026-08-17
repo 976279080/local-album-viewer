@@ -254,6 +254,13 @@ body.detail-open #app { overflow-y: hidden; }
     box-shadow: 0 2px 8px var(--color-warning-light);
 }
 .btn-clear:hover { background: linear-gradient(135deg, var(--color-warning) 0%, var(--color-warning-hover) 100%); filter: brightness(1.05); }
+.btn-copy {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.25);
+}
+.btn-copy:hover { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); filter: brightness(1.08); }
 
 .btn-batch {
     background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);

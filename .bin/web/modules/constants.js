@@ -76,6 +76,7 @@
         batchTag: config.api?.batchTag ?? '/api/batch-tag',
         batchDelete: config.api?.batchDelete ?? '/api/batch-delete',
         batchClearTags: config.api?.batchClearTags ?? '/api/batch-clear-tags',
+        batchCopy: config.api?.batchCopy ?? '/api/batch-copy',
         verify: config.api?.verify ?? '/api/verify'
     };
 

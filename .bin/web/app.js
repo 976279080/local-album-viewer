@@ -290,6 +290,7 @@ const app = createApp({
             triggerTimePicker,
             onTimeChange,
             batchDelete,
+            batchCopy,
             updatePhotoInList,
             removePhotoFromList
         } = useDetail(
@@ -670,6 +671,7 @@ const app = createApp({
             removeBatchTag,
             confirmBatchTag,
             batchDelete,
+            batchCopy,
             batchClearTags,
             // 排序
             changeSort,

@@ -81,6 +81,7 @@
         batchTag: (pathKeys, tags, password) => authPost(C.API.batchTag, { path_keys: pathKeys, tags: tags }, password),
         batchDelete: (pathKeys, password) => authPost(C.API.batchDelete, { path_keys: pathKeys }, password),
         batchClearTags: (pathKeys, password) => authPost(C.API.batchClearTags, { path_keys: pathKeys }, password),
+        batchCopy: (pathKeys, password) => authPost(C.API.batchCopy, { path_keys: pathKeys }, password),
         verifyPassword: (password) => fetch(C.API.verify, {
             method: 'POST',
             headers: { 'X-Auth': password || '' }

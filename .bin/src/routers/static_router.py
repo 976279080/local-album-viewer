@@ -58,6 +58,7 @@ class StaticRouterMixin:
             '/api/batch-delete': 'handle_batch_delete',
             '/api/batch-tag': 'handle_batch_tag',
             '/api/batch-clear-tags': 'handle_batch_clear_tags',
+            '/api/batch-copy': 'handle_batch_copy',
             '/api/update': 'handle_update',
             '/api/comments/add': 'handle_add_comment',
             '/api/comments/delete': 'handle_delete_comment',

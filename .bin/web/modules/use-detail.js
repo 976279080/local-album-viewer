@@ -797,6 +797,40 @@
             }
         }
 
+        // ============ 批量复制到系统剪贴板（通过后端 AppKit）============
+        async function batchCopy() {
+            if (ui.selectedPhotos.size === 0) return;
+
+            try {
+                const password = await getPassword();
+                if (!password) return;
+
+                const pathKeys = Array.from(ui.selectedPhotos);
+                const total = pathKeys.length;
+                showToast(`正在复制 ${total} 个文件...`, 'info');
+
+                const result = await Api.batchCopy(pathKeys, password);
+
+                if (Api.isUnauthorized(result)) {
+                    promptPasswordCallback();
+                    showToast('密码已更新，请重试', 'error');
+                    return;
+                }
+
+                if (!result.ok) {
+                    showToast(result.data?.message || '复制失败', 'error');
+                    return;
+                }
+
+                toggleBatchModeCallback();
+                const copied = result.data?.copied || 0;
+                showToast(`已复制 ${copied} 个文件`, 'success');
+            } catch (e) {
+                console.error(e);
+                showToast('复制失败', 'error');
+            }
+        }
+
         return {
             // 详情
             openDetail,
@@ -825,6 +859,8 @@
             onTimeChange,
             // 批量删除
             batchDelete,
+            // 批量复制
+            batchCopy,
             // 列表更新
             updatePhotoInList,
             removePhotoFromList,

@@ -240,6 +240,13 @@ class PhotoUploadService:
         with open(file_path, 'wb') as f:
             f.write(file_data)
 
+        import os
+        if create_time_ts and create_time_ts > 0:
+            try:
+                os.utime(file_path, (create_time_ts, create_time_ts))
+            except OSError:
+                pass
+
         if ext_lower == '.mp4':
             try:
                 if not is_fast_start(file_path):

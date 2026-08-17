@@ -145,6 +145,37 @@ class UploadRouterMixin:
         result = self.photo_service.batch_clear_tags(path_keys)
         self.send_json({'status': 'ok', 'updated': result.get('updated', []), 'updated_count': result.get('updated_count', 0)})
 
+    def handle_batch_copy(self) -> None:
+        """批量将照片源文件写入系统剪贴板（Finder 可 Cmd+V 粘贴）"""
+        if not self.check_auth():
+            return
+
+        try:
+            data = self.parse_request_body()
+            path_keys = data.get('path_keys', [])
+        except Exception:
+            self.send_error_json('Invalid request')
+            return
+
+        if not path_keys:
+            self.send_error_json('未选择照片')
+            return
+
+        try:
+            result = self.photo_service.batch_copy_to_clipboard(path_keys)
+        except ValueError as e:
+            self.send_error_json(str(e))
+            return
+        except NotImplementedError as e:
+            self.send_error_json(str(e))
+            return
+        except Exception as e:
+            _logger.error('batch_copy_to_clipboard failed: %s\n%s', e, traceback.format_exc())
+            self.send_error_json(f'复制失败: {str(e)}')
+            return
+
+        self.send_json({'status': 'ok', 'copied': result.get('copied', 0)})
+
     def handle_update(self) -> None:
         """更新照片元数据"""
         if not self.check_auth():

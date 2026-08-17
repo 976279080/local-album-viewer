@@ -167,6 +167,7 @@
                     <span class="batch-info">已选择 {{ ui.selectedPhotos.size }} 张照片</span>
                     <button class="btn btn-tag" @click="showBatchTagModal">添加标签</button>
                     <button class="btn btn-clear" @click="batchClearTags">清空标签</button>
+                    <button class="btn btn-copy" @click="batchCopy">批量复制</button>
                     <button class="btn btn-danger" @click="batchDelete">删除</button>
                 </div>
             </div>
@@ -734,9 +735,9 @@
         </transition>
     </div>
     <script src="vue.global.min.js"></script>
-    <script src="modules/constants.js?v=34"></script>
+    <script src="modules/constants.js?v=99"></script>
     <script src="modules/utils.js?v=33"></script>
-    <script src="modules/api.js?v=33"></script>
+    <script src="modules/api.js?v=99"></script>
     <script src="modules/use-notifications.js?v=32"></script>
     <script src="modules/use-confirm.js?v=32"></script>
     <script src="modules/use-password.js?v=34"></script>
@@ -747,7 +748,7 @@
     <script src="modules/use-filter.js?v=32"></script>
     <script src="modules/use-rating.js?v=33"></script>
     <script src="modules/use-tags.js?v=33"></script>
-    <script src="modules/use-detail.js?v=44"></script>
+    <script src="modules/use-detail.js?v=48"></script>
     <script src="app.js?v=36"></script>
 </body>
 </html>

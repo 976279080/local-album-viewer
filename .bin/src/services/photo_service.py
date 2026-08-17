@@ -13,6 +13,13 @@
 """
 
 from typing import Dict, Any, List, Optional
+import shutil
+import io
+import zipfile
+from pathlib import Path
+
+from config import DATA_DIR
+from db import get_album_by_name, get_photo_by_path, get_db_connection
 
 from services.photo_query_service import PhotoQueryService
 from services.photo_upload_service import PhotoUploadService
@@ -108,3 +115,176 @@ class PhotoService:
     def delete_comment(self, comment_id: int) -> None:
         """删除评论"""
         self._comment_service.delete_comment(comment_id)
+
+    # ===== 批量下载（打包 zip 返回字节流）=====
+
+    def batch_download(self, path_keys: List[str]) -> bytes:
+        """批量打包照片源文件为 zip，返回 bytes"""
+        if not path_keys:
+            raise ValueError('未选择照片')
+
+        buf = io.BytesIO()
+        conn = get_db_connection()
+        try:
+            album_cache: Dict[str, Optional[int]] = {}
+            added_names: Dict[str, int] = {}
+
+            with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+                for path_key in path_keys:
+                    parts = path_key.split('/')
+                    if len(parts) != 3:
+                        continue
+                    album_name, year, filename = parts
+
+                    if album_name not in album_cache:
+                        album = get_album_by_name(album_name, conn=conn)
+                        album_cache[album_name] = album['id'] if album else None
+                    album_id = album_cache[album_name]
+                    if not album_id:
+                        continue
+
+                    photo = get_photo_by_path(album_id, year, filename, conn=conn)
+                    if not photo:
+                        continue
+
+                    src = DATA_DIR / album_name / year / filename
+                    if not src.exists():
+                        continue
+
+                    arcname = filename
+                    if arcname in added_names:
+                        added_names[arcname] += 1
+                        stem = Path(filename).stem
+                        suffix = Path(filename).suffix
+                        arcname = f"{stem}_{added_names[arcname]}{suffix}"
+                    else:
+                        added_names[arcname] = 0
+
+                    zf.write(str(src), arcname)
+        finally:
+            conn.close()
+
+        return buf.getvalue()
+
+    # ===== 批量复制到系统剪贴板（Finder / Explorer 可粘贴）=====
+
+    def batch_copy_to_clipboard(self, path_keys: List[str]) -> Dict[str, Any]:
+        """批量将照片源文件写入系统剪贴板（macOS Finder / Windows 资源管理器 可 Cmd+V / Ctrl+V 粘贴）
+
+        - macOS: osascript + AppleScript use framework "AppKit" (NSPasteboard.writeObjects_)
+        - Windows: PowerShell + .NET System.Windows.Forms.Clipboard.SetFileDropList
+        零额外依赖。
+        """
+        if not path_keys:
+            raise ValueError('未选择照片')
+
+        import sys
+        import subprocess
+        import tempfile
+        import os
+
+        real_paths: List[str] = []
+        for path_key in path_keys:
+            parts = path_key.split('/')
+            if len(parts) != 3:
+                continue
+            album_name, year, filename = parts
+            src = DATA_DIR / album_name / year / filename
+            if src.exists():
+                real_paths.append(str(src.resolve()))
+
+        if not real_paths:
+            raise ValueError('未找到可复制的文件')
+
+        if sys.platform == 'darwin':
+            self._copy_clipboard_macos(real_paths)
+        elif sys.platform.startswith('win'):
+            self._copy_clipboard_windows(real_paths)
+        else:
+            raise NotImplementedError(
+                f'当前系统 {sys.platform} 暂不支持系统剪贴板复制'
+            )
+
+        return {'copied': len(real_paths)}
+
+    @staticmethod
+    def _copy_clipboard_macos(real_paths: List[str]) -> None:
+        import subprocess
+        import tempfile
+        import os
+
+        script_entries = []
+        for p in real_paths:
+            escaped = p.replace('\\', '\\\\').replace('"', '\\"')
+            script_entries.append(
+                "urlsList's addObject_(current application's NSURL's fileURLWithPath_(\""
+                + escaped + '"))'
+            )
+
+        template = """use framework "AppKit"
+use scripting additions
+
+set pb to current application's NSPasteboard's generalPasteboard()
+pb's clearContents()
+
+set urlsList to current application's NSMutableArray's array()
+{entries}
+
+pb's writeObjects_(urlsList)
+return "ok"
+"""
+        script = template.format(entries='\n'.join(script_entries))
+
+        tmp_path = os.path.join(tempfile.gettempdir(), 'photo_clipboard.scpt')
+        try:
+            with open(tmp_path, 'w') as f:
+                f.write(script)
+            result = subprocess.run(
+                ['osascript', tmp_path],
+                capture_output=True, text=True, timeout=10
+            )
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+        if result.returncode != 0:
+            raise RuntimeError('写入系统剪贴板失败: ' + result.stderr.strip())
+
+    @staticmethod
+    def _copy_clipboard_windows(real_paths: List[str]) -> None:
+        import subprocess
+        import tempfile
+        import os
+
+        quoted = []
+        for p in real_paths:
+            escaped = p.replace('\\', '\\\\').replace("'", "''")
+            quoted.append(f"'{escaped}'")
+
+        ps_script = (
+            "Add-Type -AssemblyName System.Windows.Forms\n"
+            "$files = New-Object System.Collections.Specialized.StringCollection\n"
+            + "\n".join(f"$files.Add({q}) | Out-Null" for q in quoted) + "\n"
+            "[System.Windows.Forms.Clipboard]::SetFileDropList($files)\n"
+            "Write-Output 'ok'"
+        )
+
+        tmp_path = os.path.join(tempfile.gettempdir(), 'photo_clipboard.ps1')
+        try:
+            with open(tmp_path, 'w', encoding='utf-8-sig') as f:
+                f.write(ps_script)
+            result = subprocess.run(
+                ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', tmp_path],
+                capture_output=True, text=True, timeout=15,
+                creationflags=0x08000000 if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
+            )
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+        if result.returncode != 0 or 'ok' not in result.stdout:
+            raise RuntimeError('写入系统剪贴板失败: ' + result.stderr.strip())
