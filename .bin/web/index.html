@@ -678,6 +678,10 @@
                 <button class="mobile-view-close" @click="closeMobileView">×</button>
                 <h3>手机浏览</h3>
                 <p class="mobile-view-tip">用手机扫描二维码，在浏览器中打开</p>
+                <div class="mobile-view-wifi-tip">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                    请确保手机与电脑连接同一 WiFi 网络
+                </div>
                 <div class="mobile-view-qr-wrap">
                     <div v-if="ui.mobileViewQrLoading" class="mobile-view-qr-loading">
                         <div class="mobile-view-spinner"></div>
