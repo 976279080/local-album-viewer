@@ -799,7 +799,10 @@
 
         // ============ 批量复制到系统剪贴板（通过后端 AppKit）============
         async function batchCopy() {
-            if (ui.selectedPhotos.size === 0) return;
+            if (ui.selectedPhotos.size === 0) {
+                showToast('请先选择要复制的照片或视频', 'info');
+                return;
+            }
 
             try {
                 const password = await getPassword();
@@ -809,7 +812,20 @@
                 const total = pathKeys.length;
                 showToast(`正在复制 ${total} 个文件...`, 'info');
 
-                const result = await Api.batchCopy(pathKeys, password);
+                let result;
+                try {
+                    result = await Api.batchCopy(pathKeys, password);
+                } catch (fetchErr) {
+                    console.error(fetchErr);
+                    if (fetchErr.name === 'AbortError' || fetchErr.name === 'TimeoutError') {
+                        showToast('复制超时，请重试或减少选择数量', 'error');
+                    } else if (fetchErr.message && fetchErr.message.includes('fetch')) {
+                        showToast('无法连接到服务器，请检查服务是否启动', 'error');
+                    } else {
+                        showToast('网络请求失败，请重试', 'error');
+                    }
+                    return;
+                }
 
                 if (Api.isUnauthorized(result)) {
                     promptPasswordCallback();
@@ -822,12 +838,17 @@
                     return;
                 }
 
-                toggleBatchModeCallback();
-                const copied = result.data?.copied || 0;
-                showToast(`已复制 ${copied} 个文件`, 'success');
+                const { copied, missing } = result.data || {};
+                if (missing > 0) {
+                    toggleBatchModeCallback();
+                    showToast(`已复制 ${copied} 个文件，${missing} 个在服务器上未找到`, 'warning');
+                } else {
+                    toggleBatchModeCallback();
+                    showToast(`已复制 ${copied} 个文件`, 'success');
+                }
             } catch (e) {
                 console.error(e);
-                showToast('复制失败', 'error');
+                showToast('复制失败: ' + (e.message || '未知错误'), 'error');
             }
         }
 

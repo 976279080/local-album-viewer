@@ -4,7 +4,7 @@
     {
       "version": "0.0.5",
       "date": "2026-08-07",
-      "changelog": "### 新增\n- 添加手机浏览照片功能\n- 部分鸿蒙机型微信浏览器无法批量上传，强制引导系统浏览器上传",
+      "changelog": "### 新增\n- 添加手机浏览照片功能\n- 部分鸿蒙机型微信浏览器无法批量上传，强制引导系统浏览器上传\n- 批量复制功能",
       "download_url": "https://gitee.com/cdgm/local-album-viewer/raw/main/.release/.bin.zip"
     },
     {

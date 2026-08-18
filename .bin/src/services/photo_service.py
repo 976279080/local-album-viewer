@@ -173,15 +173,12 @@ class PhotoService:
 
         - macOS: osascript + AppleScript use framework "AppKit" (NSPasteboard.writeObjects_)
         - Windows: PowerShell + .NET System.Windows.Forms.Clipboard.SetFileDropList
-        零额外依赖。
+        零额外依赖。返回 {copied, total, missing} 计数。
         """
         if not path_keys:
             raise ValueError('未选择照片')
 
         import sys
-        import subprocess
-        import tempfile
-        import os
 
         real_paths: List[str] = []
         for path_key in path_keys:
@@ -194,7 +191,10 @@ class PhotoService:
                 real_paths.append(str(src.resolve()))
 
         if not real_paths:
-            raise ValueError('未找到可复制的文件')
+            raise ValueError('所选文件在服务器上不存在，可能已被删除或移动')
+
+        total = len(path_keys)
+        missing = total - len(real_paths)
 
         if sys.platform == 'darwin':
             self._copy_clipboard_macos(real_paths)
@@ -202,10 +202,11 @@ class PhotoService:
             self._copy_clipboard_windows(real_paths)
         else:
             raise NotImplementedError(
-                f'当前系统 {sys.platform} 暂不支持系统剪贴板复制'
+                '复制功能需要在 macOS 或 Windows 上运行服务，'
+                f'当前系统 {sys.platform} 不支持操作系统剪贴板'
             )
 
-        return {'copied': len(real_paths)}
+        return {'copied': len(real_paths), 'total': total, 'missing': missing}
 
     @staticmethod
     def _copy_clipboard_macos(real_paths: List[str]) -> None:
@@ -241,8 +242,10 @@ return "ok"
                 f.write(script)
             result = subprocess.run(
                 ['osascript', tmp_path],
-                capture_output=True, text=True, timeout=10
+                capture_output=True, text=True, timeout=15
             )
+        except subprocess.TimeoutExpired:
+            raise RuntimeError('操作系统剪贴板超时，请重试')
         finally:
             try:
                 os.unlink(tmp_path)
@@ -250,7 +253,11 @@ return "ok"
                 pass
 
         if result.returncode != 0:
-            raise RuntimeError('写入系统剪贴板失败: ' + result.stderr.strip())
+            detail = result.stderr.strip()
+            raise RuntimeError(
+                '写入系统剪贴板失败，请检查系统权限设置'
+                + (f'（{detail}）' if detail else '')
+            )
 
     @staticmethod
     def _copy_clipboard_windows(real_paths: List[str]) -> None:
@@ -277,9 +284,13 @@ return "ok"
                 f.write(ps_script)
             result = subprocess.run(
                 ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', tmp_path],
-                capture_output=True, text=True, timeout=15,
+                capture_output=True, text=True, timeout=20,
                 creationflags=0x08000000 if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
             )
+        except subprocess.TimeoutExpired:
+            raise RuntimeError('操作系统剪贴板超时，请重试')
+        except FileNotFoundError:
+            raise RuntimeError('找不到 PowerShell，无法写入系统剪贴板')
         finally:
             try:
                 os.unlink(tmp_path)
@@ -287,4 +298,8 @@ return "ok"
                 pass
 
         if result.returncode != 0 or 'ok' not in result.stdout:
-            raise RuntimeError('写入系统剪贴板失败: ' + result.stderr.strip())
+            detail = result.stderr.strip()
+            raise RuntimeError(
+                '写入系统剪贴板失败，请检查系统权限设置'
+                + (f'（{detail}）' if detail else '')
+            )

@@ -21,6 +21,16 @@ KEY_FIRST_UPLOAD_TIME = 'first_upload_time'
 KEY_LICENSE_CODE = 'license_code'
 KEY_LICENSE_CODE_TYPE = 'license_code_type'
 KEY_LICENSE_EXPIRE_TIME = 'license_expire_time'
+KEY_LICENSE_USED_CODES = 'license_used_codes'
+
+
+def _load_used_codes() -> set:
+    raw = get_config(KEY_LICENSE_USED_CODES) or ''
+    return {c for c in raw.split('\n') if c}
+
+
+def _save_used_codes(codes: set) -> None:
+    set_config(KEY_LICENSE_USED_CODES, '\n'.join(sorted(codes)))
 
 
 class LicenseService:
@@ -149,7 +159,20 @@ class LicenseService:
         new_code_type = result.get('code_type', '')
         new_expire_time = result.get('expire_time')
 
-        # 2. 读取当前授权状态（直接读 DB，不重新走 verify_license 兜底）
+        # 2. 检查是否已被激活过（同一授权码只能使用一次）
+        used_codes = _load_used_codes()
+        if code in used_codes:
+            return {
+                'success': False,
+                'message': '该授权码已使用过，不可重复激活',
+                'license_type': '',
+                'expire_time': None,
+                'stacked': False,
+                'added_days': 0,
+                'total_days': 0,
+            }
+
+        # 3. 读取当前授权状态（直接读 DB，不重新走 verify_license 兜底）
         existing_code = get_config(KEY_LICENSE_CODE)
         existing_type_str = get_config(KEY_LICENSE_CODE_TYPE)
         existing_expire_str = get_config(KEY_LICENSE_EXPIRE_TIME)
@@ -211,10 +234,13 @@ class LicenseService:
             else:
                 message = f'授权成功，有效期 {total_days} 天'
 
-        # 5. 存储最终状态
+        # 6. 存储最终状态
         set_config(KEY_LICENSE_CODE, code)
         set_config(KEY_LICENSE_CODE_TYPE, final_type)
         set_config(KEY_LICENSE_EXPIRE_TIME, final_expire_str)
+
+        used_codes.add(code)
+        _save_used_codes(used_codes)
 
         return {
             'success': True,
@@ -227,7 +253,7 @@ class LicenseService:
         }
 
     def clear_license(self) -> None:
-        """清除授权码"""
+        """清除授权码（当前使用的码可被重新激活）"""
         delete_config(KEY_LICENSE_CODE)
         delete_config(KEY_LICENSE_CODE_TYPE)
         delete_config(KEY_LICENSE_EXPIRE_TIME)
