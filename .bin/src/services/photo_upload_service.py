@@ -94,8 +94,7 @@ class PhotoUploadService:
                 w, h = parse_image_size(file_data, ext)
 
         create_time_ts = parse_iso_to_timestamp(create_time) if create_time else None
-        if create_time_ts is None:
-            create_time_ts = int(datetime.now().timestamp())
+        create_time_ts = self._clamp_create_time_ts(create_time_ts)
 
         year_int = int(year)
 
@@ -165,14 +164,36 @@ class PhotoUploadService:
         else:
             raise ValueError("请指定相册")
 
-    @staticmethod
-    def _parse_year(create_time_str: str) -> str:
+    # 早于该年份的拍摄时间视为异常（如手机/微信转存文件被污染的 FILETIME 纪元 1601-01-01）
+    MIN_REASONABLE_YEAR = 2000
+
+    @classmethod
+    def _is_reasonable_year(cls, year: int) -> bool:
+        """判断年份是否合理"""
+        return cls.MIN_REASONABLE_YEAR <= year <= datetime.now().year + 1
+
+    @classmethod
+    def _clamp_create_time_ts(cls, create_time_ts: Optional[int]) -> int:
+        """异常拍摄时间回退到当前时间，避免文件被归到 1601 等错误年份"""
+        now_ts = int(datetime.now().timestamp())
+        if create_time_ts is None:
+            return now_ts
+        try:
+            if not cls._is_reasonable_year(datetime.fromtimestamp(create_time_ts).year):
+                return now_ts
+        except (OverflowError, OSError, ValueError):
+            return now_ts
+        return create_time_ts
+
+    @classmethod
+    def _parse_year(cls, create_time_str: str) -> str:
         """解析年份"""
         now = datetime.now()
         if create_time_str:
             try:
                 ct = datetime.fromisoformat(create_time_str.replace('Z', '+00:00'))
-                return str(ct.year)
+                if cls._is_reasonable_year(ct.year):
+                    return str(ct.year)
             except Exception:
                 pass
         return str(now.year)

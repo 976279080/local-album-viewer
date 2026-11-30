@@ -361,13 +361,17 @@ class MediaProcessor {
             if (exif) {
                 const dateStr = exif.DateTimeOriginal || exif.DateTime;
                 if (dateStr) {
+                    let iso = '';
                     if (dateStr instanceof Date) {
-                        return dateStr.toISOString();
+                        iso = dateStr.toISOString();
+                    } else {
+                        const parts = dateStr.split(/[:\s]/);
+                        if (parts.length >= 6) {
+                            iso = `${parts[0]}-${parts[1]}-${parts[2]}T${parts[3]}:${parts[4]}:${parts[5]}`;
+                        }
                     }
-                    const parts = dateStr.split(/[:\s]/);
-                    if (parts.length >= 6) {
-                        return `${parts[0]}-${parts[1]}-${parts[2]}T${parts[3]}:${parts[4]}:${parts[5]}`;
-                    }
+                    // 过滤 1601 等异常日期，避免照片被归到错误年份
+                    if (this._isReasonableDate(iso)) return iso;
                 }
             }
         } catch (e) {
@@ -385,7 +389,9 @@ class MediaProcessor {
         // 尝试从 lastModified 获取
         const date = new Date(file.lastModified);
         if (!isNaN(date.getTime())) {
-            return date.toISOString();
+            const iso = date.toISOString();
+            // 部分手机/微信转存的文件 lastModified 是 1601 等异常值（FILETIME 纪元），需过滤
+            if (this._isReasonableDate(iso)) return iso;
         }
         // 回退到当前时间
         return new Date().toISOString();
