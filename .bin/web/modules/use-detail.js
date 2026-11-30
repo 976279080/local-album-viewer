@@ -531,41 +531,60 @@
                 }
             }
 
-            try {
-                const parts = editCreateTime.value.split('T');
-                const datePart = parts[0];
-                const timePart = parts[1] || '00:00';
-                const newTimeStr = `${datePart} ${timePart}:00`;
+            const pathKey = detailState.detailPhoto.path_key;
+            const parts = editCreateTime.value.split('T');
+            const datePart = parts[0];
+            const timePart = parts[1] || '00:00';
+            const newTimeStr = `${datePart} ${timePart}:00`;
 
-                const result = await Api.updatePhoto({
-                    path_key: detailState.detailPhoto.path_key,
+            let result;
+            try {
+                result = await Api.updatePhoto({
+                    path_key: pathKey,
                     create_time: newTimeStr
                 }, password);
-
-                if (result.ok) {
-                    const data = result.data;
-                    if (data.meta) {
-                        detailState.detailPhoto.create_time = data.meta.create_time;
-                        detailState.detailPhoto.year = data.meta.year;
-                        detailState.detailPhoto.path_key = data.meta.path_key;
-                        updatePhotoInList(data.meta);
-                        await loadSummaryCallback();
-                        await loadPhotosCallback();
-                        showToast('时间修改成功', 'success');
-                    }
-                } else if (Api.isUnauthorized(result)) {
-                    clearPassword();
-                    showToast('密码错误，请重新输入', 'error');
-                    initEditCreateTime();
-                } else {
-                    const err = result.data || {};
-                    showToast(err.error || '时间修改失败', 'error');
-                    initEditCreateTime();
-                }
             } catch (e) {
                 console.error(e);
                 showToast('时间修改失败', 'error');
                 initEditCreateTime();
+                return;
+            }
+
+            if (result.ok) {
+                const meta = result.data && result.data.meta;
+                if (meta) {
+                    await applyUpdatedTime(meta, pathKey);
+                }
+                showToast('时间修改成功', 'success');
+                return;
+            }
+
+            if (Api.isUnauthorized(result)) {
+                clearPassword();
+                showToast('密码错误，请重新输入', 'error');
+                initEditCreateTime();
+                return;
+            }
+
+            const err = result.data || {};
+            showToast(err.error || '时间修改失败', 'error');
+            initEditCreateTime();
+        }
+
+        // 时间保存成功后的 UI 更新：点击空白处可能已关闭详情，需避免对已置空的 detailPhoto 赋值
+        async function applyUpdatedTime(meta, pathKey) {
+            const current = detailState.detailPhoto;
+            if (current && current.path_key === pathKey) {
+                current.create_time = meta.create_time;
+                current.year = meta.year;
+                current.path_key = meta.path_key;
+            }
+            updatePhotoInList(meta);
+            try {
+                await loadSummaryCallback();
+                await loadPhotosCallback();
+            } catch (e) {
+                console.error(e);
             }
         }
 
